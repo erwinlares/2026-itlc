@@ -1,0 +1,57 @@
+# toolero project configuration
+# ---------------------------------------------------------------------------
+# Records the folder structure and naming conventions of a toolero project.
+#
+# init_project() writes this file to the project root as _toolero.yml after
+# resolving the folder set. It records the RESOLVED structure, never the
+# inputs that produced it, so a project built from a config file, one built
+# with custom_folders, and one built from the defaults all produce the same
+# shape of file.
+#
+# Who reads it:
+#   check_project()                  audits the project against this file
+#   save_output(), generate_manifest(), read_output_records()
+#                                    find the output folder from output_dir,
+#                                    when passed config =
+#   write_by_group()                 finds its split folder from split_dir,
+#                                    when passed config =
+#   containr::generate_dockerfile()  copies data-raw and assets into the
+#                                    image and creates every folder there,
+#                                    when passed config =
+#   submitr::htc_gen_submit(),       find the job manifest from split_dir
+#   submitr::htc_gen_executable()    and the output folder from output_dir,
+#                                    when passed htc_config(project_config = )
+#
+# Commit this file. It describes the project, not your machine.
+#
+# You can also write one by hand with generate_project_config(), edit it, and
+# pass it to init_project(config = ) to drive the structure of a new project.
+# ---------------------------------------------------------------------------
+
+schema_version: 1
+
+# One folder per line. Nested paths such as output/figures are supported.
+# When this file is passed to init_project(config = ), the list below
+# replaces the built-in default set entirely, so list every folder you want
+# created.
+folders:
+  - data-raw
+  - data
+  - R
+  - scripts
+  - output/figures
+  - output/tables
+  - reports
+  - assets
+
+# Names the toolero family resolves rather than assumes.
+#   output_dir  where the analysis writes artifacts, read by save_output(),
+#               generate_manifest() and read_output_records()
+#   script_dir  where the .R script derived from the .qmd lives. The script
+#               travels with each cluster job, so containr does not copy it
+#               into the image
+#   split_dir   where write_by_group() writes its per-group subsets
+conventions:
+  output_dir: output
+  script_dir: R
+  split_dir: data/jobs
