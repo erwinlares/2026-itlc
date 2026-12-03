@@ -1,0 +1,944 @@
+---
+title: "Automate the Tedium,<br>Not the Thinking"
+subtitle: "Three friction points in a project's life, and what toolero does about them"
+author:
+  - name: Erwin Lares
+    affiliation: Research Cyberinfrastructure (RCI), Division of Information Technology,
+      UW-Madison
+    orcid: 0000-0002-3284-828X
+    email: erwin.lares@wisc.edu
+date: today
+format: typst
+  # revealjs:
+  #   # Keeps CSS, JS and images inside the .html, so the rendered file
+  #   # travels on its own without its _files/ sidecar directory.
+  #   embed-resources: true
+  #   theme: [default, assets/uw-theme.scss]
+  #   mermaid-format: png
+  #   width: 1280
+  #   height: 720
+  #   mermaid:
+  #     theme: neutral
+purl: false
+categories:
+  - RCI
+  - reproducibility
+  - research workflows
+execute:
+  warning: false
+  message: false
+  freeze: auto
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+library(toolero)
+```
+
+
+## Before we start {.center}
+
+Slides and links: **github.com/erwinlares/2026-itlc**
+
+toolero from CRAN:\
+`install.packages("toolero")`
+
+Development version from GitHub:\
+`pak::pak("erwinlares/toolero")`
+
+::: notes
+- on screen from 1:40 while people arrive
+- send the same link to Philip for the Zoom chat
+- Philip introduces me at 1:45; I start around 1:47
+- stop sharing at 2:35: 48 minutes available, plan for 45
+:::
+
+## How reproducibility usually breaks
+
+Most researchers learn about reproducibility the hard way. A project
+works on their laptop and breaks when someone else runs it. Or, six
+months later, they can't remember what their own script did.
+
+Usually the analysis is fine. What breaks is the **structure** around
+it: the tedious setup work that is easy to skip and costly to have
+skipped.
+
+::: notes
+- duration: 2 min
+- tone: nobody here is careless
+- people skip this work because of deadlines, not because they don't care
+- good news: this kind of work is exactly what a tool can take over
+:::
+
+## What I mean by the title
+
+**Tedium** is a decision with one right answer, the same every time.
+Which folders a project has. How a script finds its input file. How
+an output file gets named and recorded.
+
+**Thinking** is a decision only the researcher can make. Which model
+to fit. Which data to leave out. What the results mean.
+
+Good tools make the first kind of decision once, out in the open, so
+people have more attention for the second kind.
+
+::: notes
+- duration: 2 min
+- this split is the lens for the whole hour
+- for each friction point, ask the room to notice:
+  - what is tedium (and can be automated)
+  - what is thinking (and should stay with a person)
+:::
+
+## You may have heard these before
+
+> "Where is the cleaned version of the data? There are four folders
+> called `data`."
+
+> "It runs when I click Run in RStudio. It fails when I render the
+> report. It fails again on the cluster."
+
+> "Which of these files is the final result? And did all forty jobs
+> actually work?"
+
+::: notes
+- duration: 2 min
+- the one moment of audience participation
+- ask the room, and Zoom through the chat: do any of these sound familiar?
+- each quote matches one friction point, in order
+:::
+
+## Three friction points
+
+```{mermaid}
+%%| fig-width: 6.5
+%%{init: {"flowchart": {"htmlLabels": false, "wrappingWidth": 400, "nodeSpacing": 28, "rankSpacing": 60, "padding": 14}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart LR
+    p1["Friction 1<br>Project structure"] --> h1["By hand<br>folders made as needed"] -.-> t1["toolero<br>one call, written down"]
+    p2["Friction 2<br>Execution context"] --> h2["By hand<br>paths for one machine"] -.-> t2["toolero<br>detect, then resolve"]
+    p3["Friction 3<br>Saving outputs"] --> h3["By hand<br>ad hoc names, no record"] -.-> t3["toolero<br>clean names, a manifest"]
+    classDef fp fill:#c5050c,stroke:#9b0000,color:#ffffff
+    classDef hand fill:#f7f7f7,stroke:#646569,color:#282728
+    classDef tool fill:#ffffff,stroke:#c5050c,stroke-width:2px,color:#282728
+    classDef file fill:#ffffff,stroke:#282728,color:#282728
+    class p1,p2,p3 fp
+    class h1,h2,h3 hand
+    class t1,t2,t3 tool
+```
+
+For each one, I'll show the way most of us do it by hand, then the
+toolero way, then a lesson you can use in any language.
+
+::: notes
+- duration: 1.5 min
+- promise from the abstract: no need to know or write R to follow along
+- the R code is there to show how short the automated version is
+- the lesson at the end of each section is what people should take home
+:::
+
+# Friction point 1: project structure
+
+*Where does everything go?*
+
+## Setting up a project {.byhand}
+
+:::: {.columns}
+::: {.column width="45%"}
+```
+penguins/
+├── analysis.R
+├── analysis_v2_FINAL.R
+├── Untitled1.R
+├── penguins.csv
+├── penguins_clean.csv
+├── penguins_clean2.csv
+├── plot.png
+├── figs/
+│   └── plot.png
+└── old/
+```
+:::
+::: {.column width="55%"}
+Folders get made when a file needs a home. That's fine on day one.
+
+By month six, nobody knows which file is the raw data, which script
+is current, or which `plot.png` went into the paper.
+
+The project's rules, if there are any, live in one person's head.
+:::
+::::
+
+::: notes
+- duration: 2 min
+- most of us learned to organize files this way, by accident
+- point out: raw and cleaned data sit side by side
+- overwriting the original data is the most costly mistake on this slide
+:::
+
+## Setting up a project {.toolero}
+
+```{.r}
+library(toolero)
+
+init_project(
+  path     = "~/projects/penguins",
+  use_renv = TRUE,   # record package versions
+  use_git  = TRUE    # start version control with a first commit
+)
+```
+
+:::: {.columns}
+::: {.column width="40%"}
+```
+penguins/
+├── _toolero.yml
+├── README.md
+├── data-raw/
+├── data/
+├── R/
+├── scripts/
+├── output/
+│   ├── figures/
+│   └── tables/
+└── reports/
+```
+:::
+::: {.column width="60%"}
+Raw data and cleaned data live in separate folders, so the original
+is never overwritten.
+
+Outputs have their own folder. Friction point 3 builds on this.
+
+toolero checks everything before it creates anything. If something
+is wrong, you don't end up with a half-built project.
+:::
+::::
+
+::: notes
+- duration: 2 min
+- for non-R folks: renv records package versions, like a lockfile
+- git is on by default; without version control, a project is hard to talk about later
+- if a team adopts only one habit: never touch data-raw
+:::
+
+## The rules, written down
+
+The new project includes a file called `_toolero.yml`:
+
+```{.yaml}
+schema_version: 1
+
+folders:
+  - data-raw
+  - data
+  - R
+  - scripts
+  - output/figures
+  - output/tables
+  - reports
+
+conventions:
+  output_dir: output    # where analyses write their results
+  script_dir: R         # where the .R version of a document lives
+  split_dir: data/jobs  # where per-group subsets go
+```
+
+Other toolero functions read this file instead of guessing folder
+names. You commit it with the code, because it describes the project,
+not your computer.
+
+::: notes
+- duration: 1.5 min
+- the key idea: a rule stops being tribal knowledge once it is a file in the repository
+- containr and submitr read the same file (mention briefly at the end)
+:::
+
+## A team's own standard
+
+Not every team wants my default layout, and they don't have to use it.
+
+```{.r}
+# Write a config with the default folders, then edit it to taste
+generate_project_config("lab-standard.yml", path = "~/templates")
+
+# Every new project in the lab starts from the same layout
+init_project("~/projects/new-study",
+             config = "~/templates/lab-standard.yml")
+```
+
+This file uses the same format as `_toolero.yml`. A lab, a core
+facility, or a unit can write its standard once, and every new
+project starts from it.
+
+::: notes
+- duration: 1.5 min
+- aimed at the IT folks: a unit can own a layout and hand it out
+- the folder list in a config replaces the defaults entirely
+- so the file must list every folder the team wants
+:::
+
+## Checking the rules later
+
+```{.r}
+check_project("~/projects/penguins")
+```
+
+```{.default}
+── Project check ───────────────────────────────────────
+✔ _toolero.yml found
+✔ renv.lock present
+✔ git repository found
+✔ data-raw/ present
+✖ output/tables/ missing (declared in _toolero.yml)
+! .RData found in project root
+! R/analysis.R is older than reports/analysis.qmd
+```
+
+[Example output. The results also come back as a table, so you can
+filter them or save them.]{.small}
+
+::: notes
+- duration: 2 min
+- writing the rules down is half the job; checking them is the other half
+- a missing folder fails if the team config lists it, and only warns if it is a default
+- so a team standard is actually enforced
+- last line: the document changed, but the .R script that goes to the cluster was not regenerated
+- that kind of drift causes errors nobody notices
+:::
+
+## Structure applies to documents too
+
+toolero starts every document from a skeleton. It fills in what it
+already knows and leaves clear placeholders for what only a person
+can add.
+
+```{.r}
+create_qmd("analysis.qmd", path = "reports",
+           header_defaults  = "~/profile.yml",  # see next slide
+           include_examples = TRUE)             # a worked example
+```
+
+At the very least, a skeleton shows you what is missing. A blank page
+doesn't.
+
+::: notes
+- duration: 1.5 min
+- for non-R folks: a Quarto document mixes text and code in one file
+- so the explanation of an analysis sits next to the analysis
+- rendering reruns all the code from scratch
+- a successful render is a small proof the analysis can be rebuilt
+:::
+
+## A profile: say it once
+
+```{.r}
+generate_profile("profile.yml")   # written to your home folder by default
+```
+
+:::: {.columns}
+::: {.column width="50%"}
+```{.yaml}
+author:
+  - name: "Jane Researcher"
+    affiliation: "Zoology, UW-Madison"
+    orcid: "0000-0000-0000-0000"
+    email: "jane@wisc.edu"
+lang: "en"
+execute:
+  echo: true
+  warning: false
+  message: false
+  freeze: auto
+format:
+  html:
+    toc: true
+    embed-resources: true
+```
+:::
+::: {.column width="50%"}
+The profile holds more than your name. Its `execute` section tells
+every document how its code should behave: show the code or not, hide
+warnings and messages or not, and rerun unchanged code or not.
+
+Set these once. Every document `create_qmd()` makes picks them up.
+:::
+::::
+
+::: notes
+- duration: 2 min
+- generate_profile() copies a template and stops; you fill it in once
+- the file lives outside any one project
+- the template leaves out phone numbers and addresses, since documents get published
+- freeze: auto only works inside a Quarto project; mention it as a time saver, don't dwell
+- echo is my addition for this slide; the template ships with warning, message and freeze
+:::
+
+## Live demo: structure {.demo}
+
+In RStudio, I will:
+
+1. Run `init_project()` on a new folder and open the result
+2. Open `_toolero.yml`
+3. Delete a folder and leave a stray `.RData` file in the project
+4. Run `check_project()` and read the report together
+
+::: notes
+- duration: 4 min
+- Zoom: share the whole screen, not one window, so switching needs no new share
+- raise the RStudio font size beforehand
+- hide anything personal (home paths, email, other projects); the session is recorded
+- the demo folder must not exist yet; init_project() won't overwrite a README or config
+- keep a pre-built copy open as a fallback
+:::
+
+## The lesson that travels {.lesson}
+
+**Write the rules down in a file, and let a machine check them.**
+
+Questions to ask about your own team's tools:
+
+- Is your team's project layout written down anywhere?
+- Could a new person start a matching project without asking?
+- Could a script tell you when a project has drifted from it?
+
+::: notes
+- duration: 1 min
+- none of these questions mention R
+- a Python cookiecutter template or a shared folder template covers the first two
+- the third is the one most teams are missing
+- bridge: a tidy project can still break when it runs somewhere new
+:::
+
+# Friction point 2: execution context
+
+*Where is this code running?*
+
+## The same code, three places
+
+```{mermaid}
+%%| fig-width: 6.5
+%%{init: {"flowchart": {"htmlLabels": false, "wrappingWidth": 400, "nodeSpacing": 28, "rankSpacing": 60, "padding": 14}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart LR
+    code(["Same code"])
+    code --> i["Interactive<br>console"] --> iw["starts in: session folder<br>input: typed by hand"]
+    code --> q["quarto render<br>the report"] --> qw["starts in: document folder<br>input: document params"]
+    code --> r["Rscript<br>a cluster job"] --> rw["starts in: job scratch folder<br>input: command line"]
+    classDef fp fill:#c5050c,stroke:#9b0000,color:#ffffff
+    classDef hand fill:#f7f7f7,stroke:#646569,color:#282728
+    classDef tool fill:#ffffff,stroke:#c5050c,stroke-width:2px,color:#282728
+    classDef file fill:#ffffff,stroke:#282728,color:#282728
+    class code fp
+    class i,q,r tool
+    class iw,qw,rw hand
+```
+
+Each place starts the code in a different folder and gives it the
+input in a different way.
+
+::: notes
+- duration: 2 min
+- most people only ever see the first box
+- the second box surprises people the first time a report fails to render
+- the third box is where cluster jobs live
+- the same lines of code have to work in all three
+:::
+
+## Finding the input file {.byhand}
+
+```{.r}
+setwd("/Users/jane/Desktop/penguins")        # only exists on Jane's laptop
+penguins <- read.csv("data-raw/penguins.csv")
+
+# In reports/analysis.qmd, the same line needs a different path:
+# penguins <- read.csv("../data-raw/penguins.csv")
+
+# On the cluster, uncomment this one instead:
+# penguins <- read.csv(commandArgs(trailingOnly = TRUE)[1])
+```
+
+Each place gets its own line, and someone has to remember to comment
+and uncomment the right one. The script works on one computer, run
+one way.
+
+::: notes
+- duration: 2 min
+- be kind: almost everyone has written this, me included
+- commenting lines in and out works for one person on one laptop
+- it stops working with a second person, a second computer, or a report
+:::
+
+## Asking instead of assuming {.toolero}
+
+```{.r}
+detect_execution_context()
+#> [1] "interactive"
+```
+
+The rule is simple:
+
+- If you are running R by hand, the answer is `"interactive"`
+- If Quarto is rendering a document, the answer is `"quarto"`
+- Otherwise, the answer is `"rscript"`
+
+Once the code can ask where it is running, nobody has to edit
+comments to tell it.
+
+::: notes
+- duration: 1.5 min
+- how it works: checks interactive() and the QUARTO_DOCUMENT_PATH environment variable
+- for the mixed room: the check is cheap and works in any language
+- Python, Julia and shell scripts can ask the same question in a line or two
+:::
+
+## One call, three answers {.toolero}
+
+```{.r}
+input <- resolve_input_path(
+  interactive = "data-raw/sample.csv",
+  quarto      = params$input_file,
+  rscript     = commandArgs(trailingOnly = TRUE)[1]
+)
+
+penguins <- read_clean_csv(input)
+```
+
+Only the line for the current place runs. So mentioning `params` is
+safe under `Rscript`, where `params` doesn't exist.
+
+The quarto and rscript lines have sensible defaults, so most of the
+time you only need the first one.
+
+::: notes
+- duration: 2 min
+- defaults: the document's input_file parameter, and the first command-line argument
+- each mistake gets a clear error message
+- example: a document with no params section is told it needs one, instead of "object not found"
+- say out loud: resolve_input_path() is still experimental
+:::
+
+## A relative path means the same thing everywhere
+
+toolero reads and writes files starting from the **project folder**,
+not from wherever the code happens to start.
+
+```{mermaid}
+%%| fig-width: 6.5
+%%{init: {"flowchart": {"htmlLabels": false, "wrappingWidth": 400, "nodeSpacing": 28, "rankSpacing": 60, "padding": 14}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart LR
+    p[/"data-raw/sample.csv"/] --> d{"Where is the<br>project root?"}
+    d -->|"HTCondor job"| s["Job scratch<br>folder"]
+    d -->|"anywhere else"| m["Nearest folder upward<br>with .here, .Rproj or .git"]
+    s --> f(["The same file,<br>every time"])
+    m --> f
+    classDef fp fill:#c5050c,stroke:#9b0000,color:#ffffff
+    classDef hand fill:#f7f7f7,stroke:#646569,color:#282728
+    classDef tool fill:#ffffff,stroke:#c5050c,stroke-width:2px,color:#282728
+    classDef file fill:#ffffff,stroke:#282728,color:#282728
+    class p file
+    class d fp
+    class s,m tool
+    class f file
+```
+
+So `data-raw/sample.csv` works from the console, from a document in
+`reports/`, and from a cluster job. No `setwd()`, no `../`.
+
+::: notes
+- duration: 1.5 min
+- the markers are the same ones the here package uses, so it agrees with a tool many R users know
+- the scratch-folder rule is what makes cluster jobs behave
+- on a cluster node, the job's scratch folder is the only sensible project folder
+:::
+
+## The skeleton already does this
+
+The example document from `create_qmd()` comes with this already set
+up:
+
+```{.yaml}
+params:
+  input_file: "data-raw/sample.csv"
+```
+
+So you can point the same document at a different file without
+editing it:
+
+```{.bash}
+quarto render reports/analysis.qmd -P input_file:data-raw/other.csv
+Rscript R/analysis.R data-raw/other.csv
+```
+
+::: notes
+- duration: 1.5 min
+- callback to friction point 1: the skeleton arrives with the tedious part done
+- here the tedious part is the code that finds the input file
+- the second command runs the plain .R script toolero keeps in sync (use_purl = TRUE)
+- that .R script is what goes to the cluster
+:::
+
+## Live demo: execution context {.demo}
+
+In RStudio and a terminal, I will:
+
+1. Run the example document's code by hand
+2. Render it with `quarto render`
+3. Run the matching script with `Rscript`, using a different file
+4. Show that no line of code changed between the three
+
+::: notes
+- duration: 4 min
+- have a terminal open in the project folder beforehand
+- if rendering is slow, have a rendered copy ready and only show the command
+:::
+
+## The lesson that travels {.lesson}
+
+**Let the code detect where it runs. Don't hard-code one computer.**
+
+Questions to ask about your own team's tools:
+
+- How many scripts start with a path that exists on one computer only?
+- Does the same code run unchanged on a laptop, in a report, and on a
+  cluster?
+- When it fails, does the error say *where* it thought it was running?
+
+::: notes
+- duration: 1 min
+- bridge: once code runs everywhere, it makes files everywhere too
+- keeping track of those files is the next friction point
+:::
+
+# Friction point 3: saving outputs
+
+*What did this run produce?*
+
+## Saving results {.byhand}
+
+```{.r}
+for (sp in unique(penguins$species)) {
+  for (sx in unique(penguins$sex)) {
+    subset_df <- penguins[penguins$species == sp & penguins$sex == sx, ]
+    write.csv(subset_df, paste0("output/", sp, " ", sx, ".csv"))
+  }
+}
+
+write.csv(results, "results_final_v2.csv")
+ggsave("plot.png")
+```
+
+The result: file names with spaces and capitals, an `Adelie NA.csv`
+nobody asked for, and files quietly overwritten. There is also no
+record of what was written, when, from which version of the code, or
+whether anything failed.
+
+::: notes
+- duration: 2 min
+- each problem is small; that is the problem
+- small problems add up over forty jobs and two years
+- the missing record hurts most
+- nobody notices it until someone asks a question nobody can answer
+:::
+
+## Clean file names, plus a list of what's there {.toolero}
+
+```{.r}
+write_by_group(penguins, group_col = c("species", "sex"),
+               output_dir = "data/jobs", manifest = TRUE)
+```
+
+:::: {.columns}
+::: {.column width="45%"}
+```
+data/jobs/
+├── adelie--male.csv
+├── adelie--female.csv
+├── gentoo--male.csv
+├── ...
+└── manifest.csv
+```
+:::
+::: {.column width="55%"}
+File names are lowercase. Spaces and odd characters become `-`, and
+`--` separates the groups.
+
+Rows with a missing group are dropped by default, so there are no
+surprise files.
+:::
+::::
+
+```{.default}
+species,sex,group_value,n_rows,file_path
+Adelie,male,Adelie | male,73,data/jobs/adelie--male.csv
+Adelie,female,Adelie | female,73,data/jobs/adelie--female.csv
+```
+
+::: notes
+- duration: 2 min
+- manifest.csv lists the inputs for work that hasn't run yet
+- each row can become one job on the cluster; submitr uses it exactly that way
+- write_clean_csv() cleans column names the same way (via janitor::clean_names())
+- it also refuses to overwrite a file unless you ask it to
+:::
+
+## Save, and leave a trace {.toolero}
+
+```{.r}
+save_output(model, "output/model.rds",
+            .f = saveRDS, note = "Final model")
+
+save_output(summary_tbl, "output/tables/summary.csv",
+            .f = readr::write_csv)
+```
+
+`.f` is the function you would normally use to save the file. toolero
+runs it, then adds one row to `output/accumulator.csv`:
+
+```{.default}
+"file_path","r_class","timestamp","function_used","status","error_message","note"
+"output/model.rds","lm","2026-12-07T19:02:11.402Z","saveRDS","success",,"Final model"
+```
+
+If the save fails, toolero still records the failure, then passes the
+original error along.
+
+::: notes
+- duration: 2 min
+- toolero doesn't replace saveRDS or write_csv; it wraps them
+- so there is almost nothing new to learn
+- the failure row matters most on the cluster, where silent failures are the worst kind
+:::
+
+## One record per run {.toolero}
+
+```{.r}
+generate_manifest()
+```
+
+```{.json}
+{
+  "schema_version": 1,
+  "execution_context": "rscript",
+  "generated_at": "2026-12-07T19:02:13.551Z",
+  "commit": "3e1f0c9a7b2d4e6f8a0b1c2d3e4f5a6b7c8d9e0f",
+  "artifacts": [
+    { "file_path": "output/model.rds", "function_used": "saveRDS",
+      "status": "success", "note": "Final model" }
+  ]
+}
+```
+
+From friction point 2, the record knows **where** the run happened.
+From friction point 1, git was on from the start, so the record knows
+**which version of the code** made these files.
+
+::: notes
+- duration: 2 min
+- built from the accumulator, so it only knows about saves made with save_output()
+- commit is null when there is no git repository or no commit yet
+- the artifact entry is shortened on the slide
+- the full entry also has r_class, the timestamp and error_message
+:::
+
+## Many runs, one table {.toolero}
+
+```{.r}
+read_output_records(c(spring = "runs/spring", fall = "runs/fall"))
+```
+
+```{.default}
+# A tibble: 46 × 13
+   source file_path            status  read_from     commit
+ 1 spring output/model_g01.rds success output record 3e1f0c9
+ 2 spring output/model_g02.rds failure output record 3e1f0c9
+ 3 fall   output/model_g01.rds success accumulator   NA
+ ...
+```
+
+[Example output.]{.small}
+
+If a folder has no record, toolero reads its accumulator instead and
+warns you. One unfinished job doesn't stop the rest from being read.
+Filter on `status == "failure"` to get the list of jobs to rerun.
+
+::: notes
+- duration: 1.5 min
+- answers the third quote from the opening
+- which file is the final result? did all forty jobs work?
+:::
+
+## Two manifests, before and after
+
+```{mermaid}
+%%| fig-width: 6.5
+%%{init: {"flowchart": {"htmlLabels": false, "wrappingWidth": 400, "nodeSpacing": 28, "rankSpacing": 45, "padding": 14}, "themeVariables": {"fontSize": "26px"}}}%%
+flowchart LR
+    jm["manifest.csv<br>write_by_group()<br>before the run"] --> run["Analysis<br>one job per row"]
+    run --> acc["accumulator.csv<br>save_output()<br>every save"]
+    acc --> om["project-manifest.json<br>generate_manifest()<br>after the run"]
+    classDef fp fill:#c5050c,stroke:#9b0000,color:#ffffff
+    classDef hand fill:#f7f7f7,stroke:#646569,color:#282728
+    classDef tool fill:#ffffff,stroke:#c5050c,stroke-width:2px,color:#282728
+    classDef file fill:#ffffff,stroke:#282728,color:#282728
+    class jm,acc,om file
+    class run fp
+```
+
+The job manifest describes the work before it runs. The output record
+describes it afterwards. Nobody has to keep notes by hand.
+
+::: notes
+- duration: 1 min
+- recap of the section in one picture
+- the only thing the researcher changes is how they save
+- everything after save_output() follows from it
+:::
+
+## Live demo: outputs {.demo}
+
+In RStudio, I will:
+
+1. Run `write_by_group()` and open `manifest.csv`
+2. Save two results with `save_output()` and open the accumulator
+3. Make one save fail and show the failure row
+4. Run `generate_manifest()` and `read_output_records()`
+
+::: notes
+- duration: 4 min
+- to force a failure: pass a .f that errors (a small function that calls stop())
+- watch the clock
+- if running long, cut this demo down to steps 2 and 4
+:::
+
+## The lesson that travels {.lesson}
+
+**Make the record a side effect of doing the work.**
+
+Questions to ask about your own team's tools:
+
+- When a job writes a file, does anything note that it did?
+- Would you know if three of forty jobs failed quietly?
+- Can you tell which version of the code made a given result?
+
+::: notes
+- duration: 1 min
+- bridge to the wrap-up: three friction points, three patterns
+- none of them are specific to R
+:::
+
+# Putting it together
+
+## Three patterns to take home
+
+**Consistent structure** instead of ad hoc rules: write the rules
+down, and let a machine check them.
+
+**Detecting where code runs** instead of fragile path tricks: ask
+where the code is, don't assume.
+
+**Tracked outputs** instead of scattered, undocumented files: let the
+record keep itself.
+
+In each case, the tedium is automated. The thinking (which folders
+your team needs, which file to analyze, what the results mean) stays
+with people.
+
+::: notes
+- duration: 1.5 min
+- parallel structure on purpose
+- if people remember only this slide, they can name the three friction points in their own team's tools
+- that is the goal promised in the abstract
+:::
+
+## Also in the box
+
+The same skeleton idea shows up in a few other toolero functions:
+
+- `generate_citation()` writes a `CITATION.cff` file, with authors
+  taken from your profile
+- `generate_license()` writes a `LICENSE` file once you've picked a
+  license
+- `generate_data_doc()` writes a short description file next to a
+  dataset, with sections for its source, terms of use, and variables
+
+Each one fills in what it can and leaves clear placeholders for what
+only a person can add.
+
+::: notes
+- duration: 1 min
+- mention only, no demo
+- point: the pattern goes beyond the three friction points
+:::
+
+## Where toolero stops
+
+I'd rather you hear the limits from me.
+
+It is an R package. Teams using Python, Stata or MATLAB can use the
+ideas from today, but not the tool itself. I've looked into what a
+Python version would take, but I haven't decided whether to build one.
+
+The output record only knows about files saved with `save_output()`.
+Files saved any other way don't show up.
+
+`resolve_input_path()` is still experimental, and I expect it to
+change as more people use it.
+
+::: notes
+- duration: 1.5 min
+- tone: matter of fact
+- owning the limits makes the recommendation more believable when people pass it on
+:::
+
+## Where it goes from here
+
+toolero stands on its own. It's for anyone doing research in R who
+wants projects that are easier to come back to, share, and rerun,
+whether the work stays on a laptop or not.
+
+Some projects outgrow the laptop. For those, I maintain two companion
+packages that pick up where toolero leaves off.
+
+```{mermaid}
+%%| fig-width: 6.5
+%%{init: {"flowchart": {"htmlLabels": false, "wrappingWidth": 400, "nodeSpacing": 28, "rankSpacing": 60, "padding": 14}, "themeVariables": {"fontSize": "20px"}}}%%
+flowchart LR
+    t["toolero<br>structure, context, outputs"] --> c["containr<br>environment in a container"] --> s["submitr<br>jobs on CHTC"]
+    s -.->|"output records"| t
+    classDef fp fill:#c5050c,stroke:#9b0000,color:#ffffff
+    classDef hand fill:#f7f7f7,stroke:#646569,color:#282728
+    classDef tool fill:#ffffff,stroke:#c5050c,stroke-width:2px,color:#282728
+    classDef file fill:#ffffff,stroke:#282728,color:#282728
+    class t fp
+    class c,s tool
+```
+
+The companions read the same files toolero writes (`_toolero.yml`,
+`manifest.csv`, and the output record). Moving a project to the
+cluster later doesn't mean starting over.
+
+::: notes
+- duration: 1 min
+- scope: only about toolero; keep it short
+- takeaway: toolero is useful by itself, whether or not the code ends up running on CHTC
+:::
+
+## Thank you {.center}
+
+**Erwin Lares**\
+Research Cyberinfrastructure, DoIT, UW-Madison\
+[erwin.lares@wisc.edu](mailto:erwin.lares@wisc.edu)
+
+`install.packages("toolero")`\
+Slides and links: **github.com/erwinlares/2026-itlc**
+
+*Which of these three friction points shows up most in your team's
+tools, and what do people do about it today?*
+
+::: notes
+- stop sharing at 2:35; Philip opens Q&A
+- the question in italics is the suggested Q&A prompt for Philip
+- it stays on screen if the share is still up
+- before the session: confirm the contact address and the resource link
+:::

@@ -2,85 +2,144 @@
 purl: false
 ---
 
-# A Practical Guide to README Files for Research Data and Software
+# Automate the Tedium, Not the Thinking
 
-## What is a README?
+Slides and materials for a talk given at ITLC 2026.
 
-A README is a short, accessible document that provides the essential context needed to understand, interpret, and reuse a research artifact. Depending on the project, that artifact may be a dataset, a piece of software, or both.
+- **Speaker:** Erwin Lares, Research Cyberinfrastructure (RCI),
+  Division of Information Technology, UW-Madison
+- **Date:** 2026-12-07, 1:45 to 2:45 PM CST
+- **Format:** hybrid, Quad B+D, HSLC (room 3110) and online
+- **Repository:** <https://github.com/erwinlares/2026-itlc>
 
-The primary purpose of a README is to answer the questions a future reader — or your future self — will have:
+## What this talk is about
 
-- What is this?
-- Who created it?
-- How should it be used?
-- What additional information is needed to understand or reproduce the work?
+Most researchers learn about reproducibility the hard way. A project
+works on their laptop, then breaks when someone else runs it. Or, six
+months later, they can't remember what their own script did.
 
-A well-written README reduces ambiguity, improves reproducibility, supports long-term preservation, and makes research outputs easier to share and cite. It complements — but does not replace — discipline-specific metadata standards or formal software documentation. Where such standards exist, they should generally be preferred, with the README serving as an accessible overview and entry point.
+Usually the analysis is fine. What breaks is the structure around it:
+the tedious setup work that is easy to skip and costly to have
+skipped.
 
-------------------------------------------------------------------------
+The talk walks through three common friction points in a project's
+life:
 
-## General Best Practices
+1. **Project structure:** setting up folders by hand versus letting
+   one function do it and write the rules down.
+2. **Execution context:** scripts that only work when run one way
+   versus code that detects where it is running.
+3. **Saving outputs:** files saved with no record versus clean file
+   names and a record of every save.
 
-Regardless of whether you are documenting data or software, a README should:
+For each one, the slides show the way most of us do it by hand, then
+how [toolero](https://github.com/erwinlares/toolero), an R package I
+maintain, automates that piece of tedium. Each section ends with a
+lesson that applies to any language.
 
-- Be written for someone unfamiliar with the project.
-- Be stored alongside the files it describes.
-- Be written in plain text or Markdown.
-- Use clear headings and consistent formatting.
-- Use standardized date formats (ISO 8601; `YYYY-MM-DD`).
-- Keep terminology consistent throughout the document.
-- Describe logical collections of files rather than every file individually, where appropriate.
-- Link to detailed documentation rather than duplicating extensive technical information.
-- Be maintained alongside the project so that it remains synchronized with the research artifact.
-- Include only the information necessary for a reader to understand, reuse, and cite the work.
+You don't need to know R to follow the talk.
 
-------------------------------------------------------------------------
+## Just want to read the slides?
 
-## Recommended README Structure
+You don't need Quarto or R. Download the PDF version of the slides:
 
-Not every project needs every section below. The following apply to any research artifact, regardless of whether it involves data, software, or both:
+**[`reports/automate-the-tedium.pdf`](reports/automate-the-tedium.pdf)**
 
-- **General Information** — identify the project, its purpose, authors, contacts, and basic metadata.
-- **Contacts** — identify the individuals responsible for creating or maintaining the project.
-- **Funding & Acknowledgements** — credit funding sources, contributors, and supporting organizations.
-- **Citation** — explain how the work should be cited.
-- **License** — describe licensing terms and conditions for reuse.
-- **Related Resources** — link to related publications, repositories, datasets, or companion projects.
-- **Version Information** — record the current version and, when appropriate, major revisions.
+On GitHub, open the file and use the download button in the top-right
+corner of the file view.
 
-If your project includes software or code, also consider:
+## What's in this repository
 
-- **Project Overview** — a concise summary of the software, its purpose, and overall organization.
-- **Installation** — how to install and configure the software.
-- **System Requirements** — supported operating systems, hardware requirements, and runtime dependencies.
-- **Software Dependencies** — required packages, libraries, modules, or external software.
-- **Usage** — how to execute the software and what outputs users should expect.
-- **Testing** — available tests and how they should be run.
-- **Known Limitations** — known issues, caveats, or limitations.
-- **Project Organization** — a summary of the directory structure and major software components.
+| Path | What it is |
+|---|---|
+| `reports/automate-the-tedium.pdf` | The slides as a PDF |
+| `reports/automate-the-tedium.qmd` | The source of the slides (a Quarto reveal.js presentation) |
+| `assets/uw-theme.scss` | The UW-Madison theme for the slides |
+| `_toolero.yml` | The project's folder layout, written by toolero |
+| `renv.lock` | The R package versions used to build the slides |
 
-If your project includes a dataset, also consider:
+## Building the slides yourself
 
-- **Data & File Overview** — the files included in the dataset and how they relate to one another.
-- **Methodology** — how the data were collected, generated, or processed.
-- **Data Provenance** — the origins of the data and relationships to other datasets.
-- **Experimental Context** — collection dates, locations, instruments, calibration, and experimental conditions, when appropriate.
-- **Quality Assurance** — validation, quality-control, or verification procedures.
-- **Data Dictionary** — variables, units, codes, missing values, and other information needed to interpret the data.
+You only need this section if you want to change the slides or render
+them from source.
 
-------------------------------------------------------------------------
+### What you need
 
-## Documenting Data and Software Separately
+- [Quarto](https://quarto.org) 1.4 or newer
+- R 4.2 or newer
+- Google Chrome. Quarto uses it to turn the diagrams into images
+  while rendering.
+- An internet connection the first time you render, to download the
+  slide fonts (Red Hat Display, Red Hat Text and Red Hat Mono)
 
-Many research projects include both data and software, and the structure above is meant to accommodate that: draw on the sections relevant to your project from the groups above rather than choosing a single identity for the whole document. When data and software are published as genuinely independent research products, however, consider giving each its own README, with cross-references between them, so that either one can be understood and reused on its own.
+### Steps
 
-------------------------------------------------------------------------
+1. Clone the repository:
 
-## Inspiration
+   ```bash
+   git clone https://github.com/erwinlares/2026-itlc.git
+   cd 2026-itlc
+   ```
 
-This guide draws on the recommendations developed by Cornell Data Services for documenting research data and software:
+2. Open R in the project folder and install the recorded package
+   versions:
 
-- <https://data.research.cornell.edu/data-management/sharing/readme/>
-- <https://data.research.cornell.edu/data-management/sharing/writing-readmes-for-research-code-software/>
+   ```r
+   install.packages("renv")
+   renv::restore()
+   ```
 
-Rather than reproduce their guidance in full, this document summarizes the shared principles and proposes a unified structure suitable for most research projects. Consult the links above for the fuller treatment, additional examples, and downloadable templates.
+3. Render the slides:
+
+   ```bash
+   quarto render reports/automate-the-tedium.qmd
+   ```
+
+   The result is a single `.html` file next to the source. It
+   contains everything it needs, so you can share it on its own.
+
+### Making a new PDF
+
+1. Open the rendered `.html` file in Chrome.
+2. Press `E` to switch to print view.
+3. Print the page and choose **Save as PDF**.
+
+## About toolero
+
+toolero is an R package for research projects that are easier to come
+back to, share, and rerun.
+
+- Install from CRAN: `install.packages("toolero")`
+- Install the development version: `pak::pak("erwinlares/toolero")`
+- Source and issues: <https://github.com/erwinlares/toolero>
+
+Some of the functions shown in the talk may only be in the
+development version.
+
+## Citation
+
+If you refer to this talk, please cite it as:
+
+> Lares, Erwin. 2026. "Automate the Tedium, Not the Thinking."
+> Presented at ITLC 2026, University of Wisconsin-Madison, December 7.
+> <https://github.com/erwinlares/2026-itlc>
+
+## License
+
+The slides, text and diagrams are shared under the
+[Creative Commons Attribution 4.0 International License (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+You may reuse and adapt them, including in your own talks, as long as you give credit.
+
+The code in this repository, including the code shown on the slides, is shared under the [MIT License](LICENSE-CODE.md), the same license as [toolero](https://github.com/erwinlares/toolero).
+
+## Contact
+
+Erwin Lares, Research Cyberinfrastructure, DoIT, UW-Madison\
+<erwin.lares@wisc.edu>\
+ORCID: [0000-0002-3284-828X](https://orcid.org/0000-0002-3284-828X)
+
+Questions, corrections, and ideas are welcome by email or as a GitHub issue.
+
+## Version
+
+- 2026-12-07: version presented at ITLC 2026
